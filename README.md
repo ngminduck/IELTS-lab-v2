@@ -49,19 +49,6 @@
 
 ---
 
-## Tối ưu hiệu năng & vận hành
-
-- **Ảnh hero:** nén từ PNG 21.8 MB xuống WebP 205 KB (giảm ~99%), đồng thời để `next/image` tự phục vụ AVIF/WebP theo kích thước màn hình.
-- **Dọn asset:** xoá toàn bộ ảnh/PDF không còn được tham chiếu (khoảng 4.4 MB) khỏi repo và bundle deploy.
-- **Font:** dùng biến thể variable của Google Fonts (1 file/family thay vì 10 file weight), vẫn giữ `display: swap`.
-- **Trạng thái thi:** ghi `sessionStorage` được debounce 250 ms và flush khi ẩn tab/rời trang, tránh serialize lại toàn bộ đề sau mỗi phím gõ.
-- **Đồng hồ:** chỉ cập nhật state khi giây hiển thị thay đổi (1 lần/giây thay vì 4 lần/giây), giảm re-render màn hình thi.
-- **Header:** hiệu ứng hover dùng `requestAnimationFrame` thay vì đọc layout + ghi CSS ở mỗi sự kiện chuột.
-- **API OCR:** giới hạn 30 request / 10 phút / IP, chặn request cross-origin, giới hạn `Content-Length`, không trả chi tiết lỗi server ra client.
-- **SEO:** metadata đầy đủ (Open Graph, Twitter card, canonical), `sitemap.xml`, `robots.txt`, web manifest, favicon, JSON-LD và noindex cho các trang phiên thi.
-- **Vận hành:** security headers trong `next.config.ts`, cache dài hạn cho worker PDF/asset, CI lint + typecheck + test + build trên mỗi push/PR.
-
----
 
 ## Công nghệ sử dụng
 
