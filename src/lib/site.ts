@@ -1,15 +1,23 @@
+function tryValidUrl(raw?: string): string | null {
+  const trimmed = raw?.trim().replace(/^["']|["']$/g, "");
+  if (!trimmed) return null;
+  const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(withProtocol);
+    if (!parsed.hostname || !/^https?:$/.test(parsed.protocol)) return null;
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
+
 function resolveSiteUrl(): string {
-  const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (explicit) {
-    return explicit.replace(/\/+$/, "");
-  }
-
-  const vercelUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
-  if (vercelUrl) {
-    return `https://${vercelUrl.replace(/^https?:\/\//, "").replace(/\/+$/, "")}`;
-  }
-
-  return "http://localhost:3000";
+  return (
+    tryValidUrl(process.env.NEXT_PUBLIC_SITE_URL) ??
+    tryValidUrl(process.env.VERCEL_PROJECT_PRODUCTION_URL) ??
+    tryValidUrl(process.env.APP_URL) ??
+    "http://localhost:3000"
+  );
 }
 
 export const SITE_URL = resolveSiteUrl();
