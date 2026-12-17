@@ -50,6 +50,35 @@ describe("answer key", () => {
     expect(parsed.entries.get(5)?.raw).toBe("C");
     expect(parsed.entries.get(6)?.raw).toBe("D");
   });
+
+  it("parses a trailing single-answer key such as Answers: B", () => {
+    const split = splitAnswerKey(["1. Choose the correct letter.", "Answers: B"].join("\n"));
+    expect(split.found).toBe(true);
+    const parsed = parseAnswerKey(split.keyText);
+    expect(parsed.entries.get(1)?.raw).toBe("B");
+  });
+
+  it("keeps prose after a trailing Answer: label in the passage", () => {
+    const split = splitAnswerKey(["Passage text.", "Answer: The author argues."].join("\n"));
+    expect(split.found).toBe(false);
+    expect(split.bodyText).toContain("Answer: The author argues.");
+  });
+
+  it("parses a trailing single answer with a period", () => {
+    const split = splitAnswerKey(["1. Choose the correct letter.", "Answer: B."].join("\n"));
+    expect(split.found).toBe(true);
+    expect(parseAnswerKey(split.keyText).entries.get(1)?.raw).toBe("B");
+  });
+
+  it("attaches a trailing single answer to the last numbered question", () => {
+    const split = splitAnswerKey(
+      ["2. First question?", "3. Second question?", "Answers: B"].join("\n"),
+    );
+    expect(split.found).toBe(true);
+    const parsed = parseAnswerKey(split.keyText);
+    expect(parsed.entries.get(3)?.raw).toBe("B");
+    expect(parsed.entries.has(1)).toBe(false);
+  });
 });
 
 describe("full sample document", () => {
@@ -58,7 +87,6 @@ describe("full sample document", () => {
     const raw = await mammoth.extractRawText({ buffer });
     const test = parseReadingDocument({
       text: raw.value,
-      html: "",
       fileType: "docx",
       fileName: "ielts-reading-demo.docx",
     });
@@ -220,7 +248,6 @@ describe("parser regression fixes", () => {
 
     const parsed = parseReadingDocument({
       text,
-      html: "",
       fileType: "pdf",
       fileName: "talc-powder.pdf",
     });
@@ -303,7 +330,6 @@ describe("parser regression fixes", () => {
 
     const parsed = parseReadingDocument({
       text: rawText,
-      html: "",
       fileType: "pdf",
       fileName: "potato.pdf",
     });
@@ -374,7 +400,6 @@ describe("parser regression fixes", () => {
 
     const parsed = parseReadingDocument({
       text: normalized,
-      html: "",
       fileType: "pdf",
       fileName: "IE Reading_The Impact of the Potato_FULL KEY.pdf",
     });
@@ -435,7 +460,6 @@ describe("parser regression fixes", () => {
         "1. TRUE",
         "2. FALSE",
       ].join("\n"),
-      html: "",
       fileType: "pdf",
       fileName: "alpha.pdf",
     });
@@ -452,7 +476,6 @@ describe("parser regression fixes", () => {
         "1. NOT GIVEN",
         "2. TRUE",
       ].join("\n"),
-      html: "",
       fileType: "docx",
       fileName: "beta.docx",
     });
@@ -466,7 +489,6 @@ describe("parser regression fixes", () => {
         "5. Gamma statement one.",
         "6. Gamma statement two.",
       ].join("\n"),
-      html: "",
       fileType: "pdf",
       fileName: "gamma.pdf",
     });
@@ -505,7 +527,6 @@ describe("composeTestFromPassages", () => {
         `1. ${answer}`,
         `2. ${answer}`,
       ].join("\n"),
-      html: "",
       fileType: "docx",
       fileName: `${name}.docx`,
     });
@@ -733,7 +754,7 @@ describe("robust question detection", () => {
       "3. FALSE",
     ].join("\n");
 
-    const parsed = parseReadingDocument({ text, html: "", fileType: "pdf", fileName: "x.pdf" });
+    const parsed = parseReadingDocument({ text, fileType: "pdf", fileName: "x.pdf" });
     expect(parsed.answerKeyFound).toBe(true);
     expect(parsed.completeAnswerKey).toBe(false);
     expect(parsed.warnings.join(" ")).toContain("2");

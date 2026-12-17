@@ -45,6 +45,37 @@ const emptyReview = (): ReviewState => ({
 });
 
 const SESSION_STORAGE_WRITE_DELAY = 250;
+const SESSION_TEST_KEY = "ielts-reading-session-test";
+
+function readStoredTest(): ParsedTest | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_TEST_KEY);
+    return raw ? (JSON.parse(raw) as ParsedTest) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredTest(test: ParsedTest | null) {
+  if (typeof window === "undefined") return;
+  try {
+    if (test) {
+      // Drop the previous test first so a failed write cannot leave it paired with new progress.
+      window.sessionStorage.removeItem(SESSION_TEST_KEY);
+      window.sessionStorage.setItem(SESSION_TEST_KEY, JSON.stringify(test));
+    } else {
+      window.sessionStorage.removeItem(SESSION_TEST_KEY);
+    }
+  } catch {
+    try {
+      window.sessionStorage.removeItem(SESSION_TEST_KEY);
+    } catch {
+      // Ignore storage access errors.
+    }
+    console.warn("Unable to save the parsed test in session storage; progress may be lost on refresh.");
+  }
+}
 
 function createDebouncedSessionStorage(): StateStorage {
   const pending = new Map<string, string>();
@@ -61,7 +92,7 @@ function createDebouncedSessionStorage(): StateStorage {
       try {
         window.sessionStorage.setItem(key, value);
       } catch {
-        // Ignore quota or privacy-mode errors.
+        console.warn("Unable to save exam progress in session storage; refresh may lose progress.");
       }
     }
     pending.clear();
@@ -163,6 +194,7 @@ export const useExamStore = create<ExamState>()(
           timeSpentSeconds: 0,
           review: emptyReview(),
         });
+        writeStoredTest(test);
       },
 
       confirmExamStart: () => {
@@ -278,6 +310,7 @@ export const useExamStore = create<ExamState>()(
           timeSpentSeconds: 0,
           review: emptyReview(),
         });
+        writeStoredTest(null);
       },
 
       setHydrated: (hydrated) => set({ hydrated }),
@@ -289,8 +322,14 @@ export const useExamStore = create<ExamState>()(
       storage: createJSONStorage(() =>
         typeof window === "undefined" ? memoryStorage : debouncedSessionStorage,
       ),
+      merge: (persistedState, currentState) => {
+        const persisted = (persistedState ?? {}) as Partial<ExamState>;
+        const test = persisted.test ?? readStoredTest();
+        if (!test) return currentState;
+        if (persisted.test) writeStoredTest(persisted.test);
+        return { ...currentState, ...persisted, test };
+      },
       partialize: (state) => ({
-        test: state.test,
         selectedPassageIds: state.selectedPassageIds,
         answers: state.answers,
         annotations: state.annotations,

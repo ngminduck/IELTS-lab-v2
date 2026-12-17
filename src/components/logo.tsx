@@ -4,12 +4,10 @@ import styles from "./logo.module.css";
 
 export function Logo({
   compact = false,
-  inverted = false,
   allWhite = false,
   boldFont = false,
 }: {
   compact?: boolean;
-  inverted?: boolean;
   allWhite?: boolean;
   boldFont?: boolean;
 }) {
@@ -31,7 +29,7 @@ export function Logo({
           <span
             className={cn(
               styles.labMark,
-              (inverted || allWhite) && styles.labMarkInverted,
+              allWhite && styles.labMarkInverted,
             )}
           >
             room

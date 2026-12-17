@@ -255,7 +255,7 @@ export function QuestionCard({ question, answer, active, onChange, onFocus }: Qu
           {question.number}
         </span>
         <div className={styles.questionMeta}>
-          <span>{question.prompt ? "Question" : "Question"}</span>
+          <span>Question</span>
           {isMulti && (
             <span className={styles.multiBadge}>
               <ListChecks size={12} />

@@ -60,7 +60,6 @@ describe("PDF layout & column reconstruction", () => {
 
     const parsed = parseReadingDocument({
       text,
-      html: "",
       fileType: "pdf",
       fileName: "urban-bees.pdf",
     });

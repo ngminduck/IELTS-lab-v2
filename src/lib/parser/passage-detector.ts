@@ -85,10 +85,6 @@ function parseHeading(line: string) {
   };
 }
 
-function looksLikePassageHeading(line: string) {
-  return Boolean(parseHeading(line));
-}
-
 function findQuestionStart(lines: string[]) {
   let seenBodyLines = 0;
 
@@ -267,4 +263,4 @@ export function detectPassages(text: string): PassageDetection {
   return { passages: uniqueDrafts, warnings };
 }
 
-export { looksLikePassageHeading, parseHeading as parsePassageHeading };
+export { parseHeading as parsePassageHeading };
