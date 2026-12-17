@@ -57,6 +57,12 @@ describe("answer key", () => {
     const parsed = parseAnswerKey(split.keyText);
     expect(parsed.entries.get(1)?.raw).toBe("B");
   });
+
+  it("keeps prose after a trailing Answer: label in the passage", () => {
+    const split = splitAnswerKey(["Passage text.", "Answer: The author argues."].join("\n"));
+    expect(split.found).toBe(false);
+    expect(split.bodyText).toContain("Answer: The author argues.");
+  });
 });
 
 describe("full sample document", () => {

@@ -89,17 +89,22 @@ export async function ocrSpecificPages(
     formData.append("pageStart", String(pageNum));
     formData.append("totalPages", String(doc.numPages));
 
-    const page = await doc.getPage(pageNum);
-    const blob = await renderPage(page);
-    formData.append(
-      "images",
-      new File([blob], `page-${pageNum}.jpg`, { type: "image/jpeg" }),
-    );
+    try {
+      const page = await doc.getPage(pageNum);
+      const blob = await renderPage(page);
+      formData.append(
+        "images",
+        new File([blob], `page-${pageNum}.jpg`, { type: "image/jpeg" }),
+      );
 
-    const text = await callOcr(formData);
-    if (text) {
-      texts.set(pageNum, text);
-      coveredPages.add(pageNum);
+      const text = await callOcr(formData);
+      if (text) {
+        texts.set(pageNum, text);
+        coveredPages.add(pageNum);
+      }
+    } catch {
+      // Keep already recovered pages and stop instead of discarding them.
+      break;
     }
   }
 
@@ -114,7 +119,7 @@ async function ocrViaRenderedBatches(doc: PDFDocumentProxy): Promise<string> {
     const end = Math.min(pageLimit, start + OCR_IMAGE_BATCH_SIZE - 1);
     const formData = new FormData();
     formData.append("pageStart", String(start));
-    formData.append("totalPages", String(pageLimit));
+    formData.append("totalPages", String(doc.numPages));
 
     for (let pageNum = start; pageNum <= end; pageNum += 1) {
       const page = await doc.getPage(pageNum);

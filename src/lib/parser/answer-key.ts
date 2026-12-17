@@ -23,6 +23,8 @@ const COMPACT_SINGLE_ANSWER =
 
 const ANSWER_HEADING_WITH_VALUES = /^(?:answer\s*key|answers?|key|đáp\s*án)\s*[:：\-–—]\s*(\S.*)$/i;
 
+const SINGLE_ANSWER_VALUE = /^(?:TRUE|FALSE|NOT\s+GIVEN|YES|NO|NG|[A-Z]|[ivx]{1,6})$/i;
+
 const ENTRY_START = /^(\d{1,3})\s*(?:[.)\-:]\s*(?![\d,])|[.)\-:]?\s+)(.+)$/;
 const NUMBER_ONLY = /^(\d{1,3})\s*[.)\-:]?\s*$/;
 
@@ -154,7 +156,7 @@ export function splitAnswerKey(text: string) {
 
   const lastLine = lines.length - 1;
   const trailingInline = lines[lastLine]?.match(ANSWER_HEADING_WITH_VALUES);
-  if (trailingInline && ANSWER_TOKEN.test(trailingInline[1]!.trim())) {
+  if (trailingInline && SINGLE_ANSWER_VALUE.test(trailingInline[1]!.trim())) {
     const keyLines = [`1. ${trailingInline[1]!.trim()}`];
     if (parseAnswerKey(keyLines.join("\n")).found) {
       return {
