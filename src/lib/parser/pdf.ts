@@ -102,9 +102,13 @@ export async function ocrSpecificPages(
         texts.set(pageNum, text);
         coveredPages.add(pageNum);
       }
-    } catch {
-      // Keep already recovered pages and stop instead of discarding them.
-      break;
+    } catch (error) {
+      const status =
+        typeof error === "object" && error !== null && "status" in error
+          ? (error as { status?: unknown }).status
+          : undefined;
+      // Keep already recovered pages; retry later pages unless rate-limited.
+      if (status === 429) break;
     }
   }
 

@@ -23,7 +23,9 @@ const COMPACT_SINGLE_ANSWER =
 
 const ANSWER_HEADING_WITH_VALUES = /^(?:answer\s*key|answers?|key|đáp\s*án)\s*[:：\-–—]\s*(\S.*)$/i;
 
-const SINGLE_ANSWER_VALUE = /^(?:TRUE|FALSE|NOT\s+GIVEN|YES|NO|NG|[A-Z]|[ivx]{1,6})$/i;
+const SINGLE_ANSWER_VALUE = /^(?:TRUE|FALSE|NOT\s+GIVEN|YES|NO|NG|[A-Z]|[ivx]{1,6})\.?$/i;
+
+const QUESTION_LINE = /^(?:Question|Câu(?:\s*hỏi)?)\s+(\d{1,3})\s*[:：.]|^(\d{1,3})\s*[.)]\s+\S/i;
 
 const ENTRY_START = /^(\d{1,3})\s*(?:[.)\-:]\s*(?![\d,])|[.)\-:]?\s+)(.+)$/;
 const NUMBER_ONLY = /^(\d{1,3})\s*[.)\-:]?\s*$/;
@@ -157,7 +159,14 @@ export function splitAnswerKey(text: string) {
   const lastLine = lines.length - 1;
   const trailingInline = lines[lastLine]?.match(ANSWER_HEADING_WITH_VALUES);
   if (trailingInline && SINGLE_ANSWER_VALUE.test(trailingInline[1]!.trim())) {
-    const keyLines = [`1. ${trailingInline[1]!.trim()}`];
+    let questionNumber = 1;
+    for (const line of lines.slice(0, lastLine)) {
+      const match = line.match(QUESTION_LINE);
+      if (!match) continue;
+      const value = Number.parseInt(match[1] ?? match[2]!, 10);
+      if (value >= 1 && value <= 200) questionNumber = value;
+    }
+    const keyLines = [`${questionNumber}. ${trailingInline[1]!.trim()}`];
     if (parseAnswerKey(keyLines.join("\n")).found) {
       return {
         bodyText: lines.slice(0, lastLine).join("\n"),

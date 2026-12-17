@@ -63,6 +63,22 @@ describe("answer key", () => {
     expect(split.found).toBe(false);
     expect(split.bodyText).toContain("Answer: The author argues.");
   });
+
+  it("parses a trailing single answer with a period", () => {
+    const split = splitAnswerKey(["1. Choose the correct letter.", "Answer: B."].join("\n"));
+    expect(split.found).toBe(true);
+    expect(parseAnswerKey(split.keyText).entries.get(1)?.raw).toBe("B");
+  });
+
+  it("attaches a trailing single answer to the last numbered question", () => {
+    const split = splitAnswerKey(
+      ["2. First question?", "3. Second question?", "Answers: B"].join("\n"),
+    );
+    expect(split.found).toBe(true);
+    const parsed = parseAnswerKey(split.keyText);
+    expect(parsed.entries.get(3)?.raw).toBe("B");
+    expect(parsed.entries.has(1)).toBe(false);
+  });
 });
 
 describe("full sample document", () => {

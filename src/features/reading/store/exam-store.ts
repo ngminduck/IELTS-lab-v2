@@ -61,11 +61,18 @@ function writeStoredTest(test: ParsedTest | null) {
   if (typeof window === "undefined") return;
   try {
     if (test) {
+      // Drop the previous test first so a failed write cannot leave it paired with new progress.
+      window.sessionStorage.removeItem(SESSION_TEST_KEY);
       window.sessionStorage.setItem(SESSION_TEST_KEY, JSON.stringify(test));
     } else {
       window.sessionStorage.removeItem(SESSION_TEST_KEY);
     }
   } catch {
+    try {
+      window.sessionStorage.removeItem(SESSION_TEST_KEY);
+    } catch {
+      // Ignore storage access errors.
+    }
     console.warn("Unable to save the parsed test in session storage; progress may be lost on refresh.");
   }
 }
@@ -318,8 +325,9 @@ export const useExamStore = create<ExamState>()(
       merge: (persistedState, currentState) => {
         const persisted = (persistedState ?? {}) as Partial<ExamState>;
         const test = persisted.test ?? readStoredTest();
+        if (!test) return currentState;
         if (persisted.test) writeStoredTest(persisted.test);
-        return { ...currentState, ...persisted, test: test ?? null };
+        return { ...currentState, ...persisted, test };
       },
       partialize: (state) => ({
         selectedPassageIds: state.selectedPassageIds,

@@ -47,6 +47,27 @@ describe("PDF partial-page OCR", () => {
     expect(Array.from(result.coveredPages)).toEqual([2]);
   });
 
+  it("continues to later pages after a non-rate-limit OCR failure", async () => {
+    const fakeDoc = {
+      numPages: 5,
+      getPage: async (pageNumber: number) => ({ pageNumber }) as unknown as PDFPageProxy,
+    } as unknown as PDFDocumentProxy;
+
+    const result = await ocrSpecificPages(fakeDoc, [2, 3, 4], {
+      renderPage: async () => new Blob(["jpeg"], { type: "image/jpeg" }),
+      callOcr: async (formData) => {
+        const pageStart = Number(formData.get("pageStart"));
+        if (pageStart === 3) throw Object.assign(new Error("Server error"), { status: 500 });
+        return `text for page ${pageStart}`;
+      },
+    });
+
+    expect(result.texts.get(2)).toBe("text for page 2");
+    expect(result.texts.has(3)).toBe(false);
+    expect(result.texts.get(4)).toBe("text for page 4");
+    expect(Array.from(result.coveredPages).sort((a, b) => a - b)).toEqual([2, 4]);
+  });
+
   it("recovers the first 30 sparse pages before the OCR rate limit stops it", async () => {
     const pages = Array.from({ length: 31 }, (_, index) => index + 1);
     const fakeDoc = {
