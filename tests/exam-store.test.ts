@@ -141,4 +141,22 @@ describe("exam store persistence", () => {
     expect(reloaded.getState().test).toBeNull();
     expect(reloaded.getState().answers).toEqual({});
   });
+
+  it("does not restore a test without selected passages and an attempt", async () => {
+    const { data, storage } = makeStorage();
+    data.set(SESSION_TEST_KEY, JSON.stringify(makeTest("test-1")));
+    data.set(
+      SESSION_KEY,
+      JSON.stringify({
+        state: { answers: { 1: "A" }, selectedPassageIds: [], attemptId: null },
+        version: 1,
+      }),
+    );
+    stubBrowser(storage);
+
+    const { useExamStore } = await import("@/features/reading/store/exam-store");
+    await useExamStore.persist.rehydrate();
+    expect(useExamStore.getState().test).toBeNull();
+    expect(useExamStore.getState().answers).toEqual({});
+  });
 });

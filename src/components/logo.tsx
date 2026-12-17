@@ -2,12 +2,18 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import styles from "./logo.module.css";
 
+export function logoLabMarkClass(inverted: boolean, allWhite: boolean) {
+  return cn(styles.labMark, (inverted || allWhite) && styles.labMarkInverted);
+}
+
 export function Logo({
   compact = false,
+  inverted = false,
   allWhite = false,
   boldFont = false,
 }: {
   compact?: boolean;
+  inverted?: boolean;
   allWhite?: boolean;
   boldFont?: boolean;
 }) {
@@ -26,14 +32,7 @@ export function Logo({
           )}
         >
           <span className={cn(styles.ieltsMark, allWhite && styles.allWhiteMark)}>MOCK</span>
-          <span
-            className={cn(
-              styles.labMark,
-              allWhite && styles.labMarkInverted,
-            )}
-          >
-            room
-          </span>
+          <span className={logoLabMarkClass(inverted, allWhite)}>room</span>
         </strong>
       </span>
     </Link>

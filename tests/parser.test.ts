@@ -79,6 +79,24 @@ describe("answer key", () => {
     expect(parsed.entries.get(3)?.raw).toBe("B");
     expect(parsed.entries.has(1)).toBe(false);
   });
+
+  it("ignores numbered option lines when numbering a trailing answer", () => {
+    const split = splitAnswerKey(
+      ["2. First question?", "3. Second question?", "1. Option A", "Answers: B"].join("\n"),
+    );
+    expect(split.found).toBe(true);
+    const parsed = parseAnswerKey(split.keyText);
+    expect(parsed.entries.get(3)?.raw).toBe("B");
+    expect(parsed.entries.has(1)).toBe(false);
+  });
+
+  it("recognizes Q-prefixed question numbers for a trailing answer", () => {
+    const split = splitAnswerKey(["Q9: Choose the correct letter.", "Answers: B"].join("\n"));
+    expect(split.found).toBe(true);
+    const parsed = parseAnswerKey(split.keyText);
+    expect(parsed.entries.get(9)?.raw).toBe("B");
+    expect(parsed.entries.has(1)).toBe(false);
+  });
 });
 
 describe("full sample document", () => {

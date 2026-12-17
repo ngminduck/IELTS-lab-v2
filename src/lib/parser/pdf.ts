@@ -44,16 +44,19 @@ async function renderPageToJpegBlob(page: PDFPageProxy): Promise<Blob> {
   return blob;
 }
 
-async function callOcrWithFormData(formData: FormData): Promise<string> {
+interface OcrResponsePayload {
+  text?: string;
+  pages?: Array<{ page?: number; text?: string }>;
+  error?: string;
+}
+
+async function requestOcr(formData: FormData): Promise<OcrResponsePayload> {
   const response = await fetch("/api/pdf/ocr", {
     method: "POST",
     body: formData,
   });
 
-  const payload = (await response.json().catch(() => ({}))) as {
-    text?: string;
-    error?: string;
-  };
+  const payload = (await response.json().catch(() => ({}))) as OcrResponsePayload;
 
   if (!response.ok) {
     const err = new Error(
@@ -63,7 +66,24 @@ async function callOcrWithFormData(formData: FormData): Promise<string> {
     throw err;
   }
 
+  return payload;
+}
+
+async function callOcrWithFormData(formData: FormData): Promise<string> {
+  const payload = await requestOcr(formData);
   return (payload.text ?? "").trim();
+}
+
+async function callOcrPagesWithFormData(formData: FormData): Promise<Map<number, string>> {
+  const payload = await requestOcr(formData);
+  const texts = new Map<number, string>();
+  for (const entry of payload.pages ?? []) {
+    if (typeof entry.page === "number" && Number.isFinite(entry.page)) {
+      const text = (entry.text ?? "").trim();
+      if (text) texts.set(entry.page, text);
+    }
+  }
+  return texts;
 }
 
 export async function ocrSpecificPages(
@@ -72,42 +92,67 @@ export async function ocrSpecificPages(
   dependencies: {
     renderPage?: (page: PDFPageProxy) => Promise<Blob>;
     callOcr?: (formData: FormData) => Promise<string>;
+    callOcrPages?: (formData: FormData) => Promise<Map<number, string>>;
   } = {},
 ): Promise<{ texts: Map<number, string>; coveredPages: Set<number> }> {
   const renderPage = dependencies.renderPage ?? renderPageToJpegBlob;
-  const callOcr = dependencies.callOcr ?? callOcrWithFormData;
   const limited = Array.from(
     new Set(pageNumbers.filter((num) => num >= 1 && num <= Math.min(doc.numPages, MAX_OCR_PAGES))),
   ).sort((a, b) => a - b);
 
   const texts = new Map<number, string>();
   const coveredPages = new Set<number>();
+  const batchByDefault = Boolean(dependencies.callOcrPages) || !dependencies.callOcr;
+  const chunks: number[][] = [];
+  const chunkSize = batchByDefault ? OCR_IMAGE_BATCH_SIZE : 1;
+  for (let index = 0; index < limited.length; index += chunkSize) {
+    chunks.push(limited.slice(index, index + chunkSize));
+  }
 
-  // OCR each sparse page separately so its text cannot be attributed to the wrong page.
-  for (const pageNum of limited) {
+  for (const chunk of chunks) {
     const formData = new FormData();
-    formData.append("pageStart", String(pageNum));
+    formData.append("pageStart", String(chunk[0]!));
     formData.append("totalPages", String(doc.numPages));
+    if (batchByDefault) {
+      formData.append("pageNumbers", chunk.join(","));
+      formData.append("perPage", "true");
+    }
 
     try {
-      const page = await doc.getPage(pageNum);
-      const blob = await renderPage(page);
-      formData.append(
-        "images",
-        new File([blob], `page-${pageNum}.jpg`, { type: "image/jpeg" }),
-      );
+      for (const pageNum of chunk) {
+        const page = await doc.getPage(pageNum);
+        const blob = await renderPage(page);
+        formData.append(
+          "images",
+          new File([blob], `page-${pageNum}.jpg`, { type: "image/jpeg" }),
+        );
+      }
 
-      const text = await callOcr(formData);
-      if (text) {
-        texts.set(pageNum, text);
-        coveredPages.add(pageNum);
+      if (batchByDefault) {
+        const pageTexts = dependencies.callOcrPages
+          ? await dependencies.callOcrPages(formData)
+          : await callOcrPagesWithFormData(formData);
+        for (const pageNum of chunk) {
+          const text = pageTexts.get(pageNum);
+          if (text) {
+            texts.set(pageNum, text);
+            coveredPages.add(pageNum);
+          }
+        }
+      } else {
+        const pageNum = chunk[0]!;
+        const text = await dependencies.callOcr!(formData);
+        if (text) {
+          texts.set(pageNum, text);
+          coveredPages.add(pageNum);
+        }
       }
     } catch (error) {
       const status =
         typeof error === "object" && error !== null && "status" in error
           ? (error as { status?: unknown }).status
           : undefined;
-      // Keep already recovered pages; retry later pages unless rate-limited.
+      // Keep already recovered pages; retry later batches unless rate-limited.
       if (status === 429) break;
     }
   }

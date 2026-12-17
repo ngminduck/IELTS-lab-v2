@@ -325,9 +325,12 @@ export const useExamStore = create<ExamState>()(
       merge: (persistedState, currentState) => {
         const persisted = (persistedState ?? {}) as Partial<ExamState>;
         const test = persisted.test ?? readStoredTest();
-        if (!test) return currentState;
+        const selectedPassageIds = persisted.selectedPassageIds ?? [];
+        if (!test || !persisted.attemptId || selectedPassageIds.length === 0) {
+          return currentState;
+        }
         if (persisted.test) writeStoredTest(persisted.test);
-        return { ...currentState, ...persisted, test };
+        return { ...currentState, ...persisted, test, selectedPassageIds };
       },
       partialize: (state) => ({
         selectedPassageIds: state.selectedPassageIds,

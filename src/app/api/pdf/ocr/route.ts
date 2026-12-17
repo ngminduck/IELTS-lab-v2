@@ -125,8 +125,14 @@ export async function POST(req: NextRequest) {
 
   const pageStartRaw = formData.get("pageStart");
   const totalPagesRaw = formData.get("totalPages");
+  const pageNumbersRaw = formData.get("pageNumbers");
+  const perPage = formData.get("perPage") === "true";
   const pageStart = typeof pageStartRaw === "string" ? Number(pageStartRaw) : NaN;
   const totalPages = typeof totalPagesRaw === "string" ? Number(totalPagesRaw) : NaN;
+  const pageNumbers =
+    typeof pageNumbersRaw === "string"
+      ? pageNumbersRaw.split(",").map((value) => Number(value.trim()))
+      : [];
 
   try {
     const parts: Array<
@@ -169,7 +175,9 @@ export async function POST(req: NextRequest) {
       }
 
       let totalBytes = 0;
-      for (const img of imageEntries) {
+      const prepared: Array<{ mime: string; bytes: Buffer; pageNumber: number }> = [];
+      for (let index = 0; index < imageEntries.length; index += 1) {
+        const img = imageEntries[index]!;
         const mime = img.type === "image/jpg" ? "image/jpeg" : img.type;
         if (!ALLOWED_IMAGE_TYPES.has(img.type)) {
           return NextResponse.json(
@@ -185,6 +193,50 @@ export async function POST(req: NextRequest) {
           );
         }
         const bytes = Buffer.from(await img.arrayBuffer());
+        const explicitPage = pageNumbers[index];
+        const pageNumber =
+          typeof explicitPage === "number" && Number.isFinite(explicitPage)
+            ? explicitPage
+            : pageStart + index;
+        prepared.push({ mime, bytes, pageNumber });
+      }
+
+      if (perPage) {
+        if (prepared.some((entry) => !Number.isFinite(entry.pageNumber))) {
+          return NextResponse.json(
+            { error: "Missing page numbers for per-page OCR." },
+            { status: 400 },
+          );
+        }
+        const ai = getGeminiClient();
+        const pages = await Promise.all(
+          prepared.map(async ({ mime, bytes, pageNumber }) => {
+            const response = await ai.models.generateContent({
+              model: OCR_MODEL,
+              contents: {
+                parts: [
+                  {
+                    inlineData: {
+                      mimeType: mime,
+                      data: bytes.toString("base64"),
+                    },
+                  },
+                  {
+                    text: `Transcribe this scanned IELTS Reading page (page ${pageNumber}${Number.isFinite(totalPages) ? ` of ${totalPages}` : ""}) into clean plain text following the reading-order rules.`,
+                  },
+                ],
+              },
+              config: {
+                systemInstruction: SYSTEM_INSTRUCTION,
+              },
+            });
+            return { page: pageNumber, text: (response.text ?? "").trim() };
+          }),
+        );
+        return NextResponse.json({ pages }, { headers: NO_STORE });
+      }
+
+      for (const { mime, bytes } of prepared) {
         parts.push({
           inlineData: {
             mimeType: mime,
