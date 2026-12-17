@@ -1,11 +1,11 @@
 # MOCK room
 
-[![CI](https://github.com/minduck0112/IELTS-lab-v2/actions/workflows/ci.yml/badge.svg)](https://github.com/minduck0112/IELTS-lab-v2/actions/workflows/ci.yml)
+[![CI](https://github.com/ngminduck/IELTS-lab-v2/actions/workflows/ci.yml/badge.svg)](https://github.com/ngminduck/IELTS-lab-v2/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 Ứng dụng web luyện thi **IELTS Reading** mô phỏng giao diện thi trên máy tính (computer-based). Chỉ cần tải lên file đề thi `.doc`, `.docx` hoặc `.pdf` (hỗ trợ cả PDF dạng scan thông qua OCR), hệ thống sẽ tự động phân tích passage, câu hỏi, đáp án và dựng thành một bài thi hoàn chỉnh có đồng hồ đếm ngược, highlight, ghi chú, chấm điểm và lưu lịch sử ngay trên trình duyệt.
 
-> Không cần tạo tài khoản, không quảng cáo. Dữ liệu bài làm, highlight và lịch sử được lưu riêng tư trên thiết bị của bạn.
+> Không cần tạo tài khoản, không quảng cáo. Bài làm, highlight và lịch sử được lưu ngay trên trình duyệt của bạn. Riêng trang PDF dạng scan/ảnh sẽ được gửi qua server tới Google Gemini để nhận diện chữ.
 
 ---
 
@@ -14,13 +14,13 @@
 - **Hỗ trợ đa định dạng tài liệu (`.doc`, `.docx`, `.pdf`)**
   - **Word (`.docx` / `.doc`)**: Đọc file `.docx` qua Mammoth và trích xuất văn bản best-effort cho file `.doc` cũ.
   - **PDF văn bản (`.pdf`)**: Trích xuất text bằng `pdfjs-dist`, tự động xử lý bố cục nhiều cột và ghép các đoạn văn bị ngắt qua trang.
-  - **PDF dạng scan / ảnh**: Tự động nhận diện trang thiếu text và chuyển qua API OCR (`/api/pdf/ocr`) để đọc nội dung theo đúng thứ tự cột.
+  - **PDF dạng scan / ảnh**: Tự động nhận diện trang thiếu text và chuyển qua API OCR (`/api/pdf/ocr`), tối đa 48 trang đầu.
   - Giới hạn kích thước tải lên: tối đa **25 MB** mỗi file.
 
 - **Tự động phân tích đề & Hỗ trợ nhiều file**
   - Nhận diện nhiều passage (`READING PASSAGE 1/2/3...`), nhóm câu hỏi, số thứ tự, dạng câu, lựa chọn và bảng đáp án (`ANSWER KEY`) ở cuối file.
-  - **Tải nhiều file cùng lúc**: Gộp nhiều file thành một bài thi thống nhất (tự động sắp xếp thứ tự Part và đánh lại số câu bị trùng) hoặc chọn làm từng đề riêng lẻ.
-  - **Xem trước cấu trúc đề**: Cho phép chọn passage muốn luyện tập; thời gian làm bài tự động tính **20 phút / passage** (1 passage = 20 phút, 2 = 40 phút, 3 = 60 phút).
+  - **Tải nhiều file cùng lúc**: Chọn tối đa 3 passage từ các file đã tải để ghép thành một bài thi; câu hỏi được đánh số lại từ 1.
+  - **Chọn passage muốn luyện**: Thời gian làm bài tự động tính **20 phút / passage** (tối đa 3 passage = 60 phút).
 
 - **Phòng thi Computer-based (`/exam`)**
   - Giao diện chia đôi màn hình: passage bên trái, câu hỏi bên phải, có **thanh kéo thay đổi tỷ lệ** (25%–75%, double-click để đặt lại 50/50) và nút chuyển góc nhìn trên màn hình nhỏ.
@@ -69,7 +69,7 @@
 
 1. **Clone repository và cài đặt thư viện**
    ```bash
-   git clone https://github.com/minduck0112/IELTS-lab-v2.git
+   git clone https://github.com/ngminduck/IELTS-lab-v2.git
    cd IELTS-lab-v2
    npm install
    ```
@@ -98,7 +98,7 @@
 ```bash
 npm run lint      # Kiểm tra lỗi ESLint
 npm run typecheck # Kiểm tra TypeScript
-npm test          # Chạy unit test cho parser và scoring (Vitest)
+npm test          # Chạy unit test (Vitest)
 npm run build     # Build bản production
 npm start         # Chạy bản production sau khi build
 npm run sample    # Tạo lại file đề mẫu tại public/samples/ielts-reading-demo.docx
@@ -142,7 +142,7 @@ src/
     site.ts               # URL & metadata dùng chung cho SEO
     scoring.ts            # Chuẩn hóa & chấm điểm đáp án
     types.ts              # Định nghĩa kiểu dữ liệu dùng chung
-tests/                    # Unit test cho parser, pdf-layout và scoring
+tests/                    # Unit test: parser, PDF layout/OCR, scoring, exam store
 .github/workflows/ci.yml  # Lint + typecheck + test + build
 ```
 
@@ -154,4 +154,6 @@ tests/                    # Unit test cho parser, pdf-layout và scoring
 - Bộ phân tích đề sử dụng heuristic; các file có bố cục khác nhiều so với chuẩn đề IELTS có thể cần rà soát lại tiêu đề `READING PASSAGE`, số câu hoặc mục `ANSWER KEY` ở bước xem trước.
 - File `.doc` định dạng cũ chỉ trích xuất phần văn bản thuần, không giữ định dạng hoặc hình ảnh.
 - Khi đề chỉ có một phần đáp án, hệ thống chuyển sang chế độ tự chấm để tránh lệch tổng điểm (các đáp án đã nhận diện vẫn được hiển thị để đối chiếu).
+- Hiện chỉ có kỹ năng Reading.
+- OCR cần `GEMINI_API_KEY` và bị giới hạn tần suất (30 yêu cầu / 10 phút cho mỗi IP).
 - Lịch sử làm bài gắn với trình duyệt và thiết bị hiện tại; việc xóa dữ liệu duyệt web sẽ xóa toàn bộ lịch sử đã lưu.
