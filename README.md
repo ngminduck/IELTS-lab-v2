@@ -69,8 +69,8 @@
 
 1. **Clone repository và cài đặt thư viện**
    ```bash
-   git clone https://github.com/ngminduck/IELTS-lab-v2.git
-   cd IELTS-lab-v2
+   git clone https://github.com/ngminduck/MOCKroom.git
+   cd MOCKroom
    npm install
    ```
 
