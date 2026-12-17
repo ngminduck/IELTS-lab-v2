@@ -21,7 +21,7 @@ const QUESTION_ENTRY = /^(?:Question|Câu(?:\s*hỏi)?)\s+(\d{1,3})\s*[:：]\s*(
 const COMPACT_SINGLE_ANSWER =
   /^(\d{1,3})\s*[.)]?\s*(TRUE|FALSE|NOT\s+GIVEN|YES|NO|NG|[A-Z]|[ivx]{1,6})\s*$/i;
 
-const ANSWER_HEADING_WITH_VALUES = /^(?:answer\s*key|answers?|key|đáp\s*án)\s*[:：\-–—]\s*\S/i;
+const ANSWER_HEADING_WITH_VALUES = /^(?:answer\s*key|answers?|key|đáp\s*án)\s*[:：\-–—]\s*(\S.*)$/i;
 
 const ENTRY_START = /^(\d{1,3})\s*(?:[.)\-:]\s*(?![\d,])|[.)\-:]?\s+)(.+)$/;
 const NUMBER_ONLY = /^(\d{1,3})\s*[.)\-:]?\s*$/;
@@ -146,6 +146,19 @@ export function splitAnswerKey(text: string) {
     if (parseAnswerKey(keyLines.join("\n")).found) {
       return {
         bodyText: lines.slice(0, index).join("\n"),
+        keyText: keyLines.join("\n"),
+        found: true,
+      };
+    }
+  }
+
+  const lastLine = lines.length - 1;
+  const trailingInline = lines[lastLine]?.match(ANSWER_HEADING_WITH_VALUES);
+  if (trailingInline && ANSWER_TOKEN.test(trailingInline[1]!.trim())) {
+    const keyLines = [`1. ${trailingInline[1]!.trim()}`];
+    if (parseAnswerKey(keyLines.join("\n")).found) {
+      return {
+        bodyText: lines.slice(0, lastLine).join("\n"),
         keyText: keyLines.join("\n"),
         found: true,
       };

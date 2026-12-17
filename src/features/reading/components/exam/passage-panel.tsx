@@ -10,7 +10,7 @@ import {
   X,
 } from "lucide-react";
 import type { HighlightNote, Passage, PassageAnnotation } from "@/lib/types";
-import { cn, uid } from "@/lib/utils";
+import { clamp, cn, uid } from "@/lib/utils";
 import styles from "./exam.module.css";
 
 type Color = HighlightNote["color"];
@@ -42,10 +42,6 @@ const COLORS: Array<{ value: Color; label: string }> = [
   { value: "green", label: "Green" },
   { value: "pink", label: "Pink" },
 ];
-
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max);
-}
 
 function createNote(text: string, color: Color): HighlightNote {
   return {

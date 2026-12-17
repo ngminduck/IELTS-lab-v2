@@ -151,6 +151,7 @@ export function ReadingPickerModal({
     .map((test) => ({
       test,
       entries: visibleEntries.filter((entry) => entry.test.id === test.id),
+      allEntries: entries.filter((entry) => entry.test.id === test.id),
     }))
     .filter((group) => group.entries.length > 0 || !normalizedQuery);
 
@@ -293,7 +294,7 @@ export function ReadingPickerModal({
       )}
 
       <div className={styles.fileGroups}>
-        {groupedByFile.map(({ test, entries: fileEntries }) => {
+        {groupedByFile.map(({ test, entries: fileEntries, allEntries }) => {
           const allQuestions = test.passages.reduce(
             (sum, passage) => sum + getPassageQuestions(passage).length,
             0,
@@ -323,8 +324,8 @@ export function ReadingPickerModal({
                 <button
                   type="button"
                   className={styles.linkButton}
-                  onClick={() => selectMany(fileEntries)}
-                  disabled={atLimit || fileEntries.length === 0}
+                  onClick={() => selectMany(allEntries)}
+                  disabled={atLimit || allEntries.length === 0}
                 >
                   Select this file
                 </button>

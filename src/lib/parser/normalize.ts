@@ -29,15 +29,6 @@ export function compactLines(text: string) {
   return splitLines(text).filter(Boolean);
 }
 
-export function textToHtml(text: string) {
-  return normalizeDocumentText(text)
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => `<p>${escapeHtml(line)}</p>`)
-    .join("\n");
-}
-
 function isGenericPassageTitle(title: string) {
   return !title.trim() || /^(?:reading\s+)?passage\s+\d+$/i.test(title.trim());
 }

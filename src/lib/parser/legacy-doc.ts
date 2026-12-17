@@ -1,9 +1,8 @@
 import * as CFB from "cfb";
-import { normalizeDocumentText, textToHtml } from "./normalize";
+import { normalizeDocumentText } from "./normalize";
 
 interface LegacyDocument {
   text: string;
-  html: string;
   warning?: string;
 }
 
@@ -168,7 +167,6 @@ export function parseLegacyDoc(buffer: ArrayBuffer): LegacyDocument {
   const normalized = normalizeDocumentText(text);
   return {
     text: normalized,
-    html: textToHtml(normalized),
     warning,
   };
 }

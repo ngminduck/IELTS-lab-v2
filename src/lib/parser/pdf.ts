@@ -1,6 +1,6 @@
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
 import type { ExtractedDocument } from "./docx";
-import { normalizeDocumentText, textToHtml } from "./normalize";
+import { normalizeDocumentText } from "./normalize";
 import {
   extractReflowedLayoutPagesFromPages,
   findSparsePageNumbers,
@@ -66,46 +66,40 @@ async function callOcrWithFormData(formData: FormData): Promise<string> {
   return (payload.text ?? "").trim();
 }
 
-async function ocrSpecificPages(
+export async function ocrSpecificPages(
   doc: PDFDocumentProxy,
   pageNumbers: number[],
+  dependencies: {
+    renderPage?: (page: PDFPageProxy) => Promise<Blob>;
+    callOcr?: (formData: FormData) => Promise<string>;
+  } = {},
 ): Promise<{ texts: Map<number, string>; coveredPages: Set<number> }> {
+  const renderPage = dependencies.renderPage ?? renderPageToJpegBlob;
+  const callOcr = dependencies.callOcr ?? callOcrWithFormData;
   const limited = Array.from(
     new Set(pageNumbers.filter((num) => num >= 1 && num <= Math.min(doc.numPages, MAX_OCR_PAGES))),
   ).sort((a, b) => a - b);
 
-  // Split into contiguous page runs so OCR output stays aligned relative to text pages.
-  const runs: number[][] = [];
-  for (const num of limited) {
-    const lastRun = runs[runs.length - 1];
-    if (lastRun && lastRun[lastRun.length - 1] === num - 1 && lastRun.length < OCR_IMAGE_BATCH_SIZE) {
-      lastRun.push(num);
-    } else {
-      runs.push([num]);
-    }
-  }
-
   const texts = new Map<number, string>();
   const coveredPages = new Set<number>();
 
-  for (const run of runs) {
+  // OCR each sparse page separately so its text cannot be attributed to the wrong page.
+  for (const pageNum of limited) {
     const formData = new FormData();
-    formData.append("pageStart", String(run[0]!));
+    formData.append("pageStart", String(pageNum));
     formData.append("totalPages", String(doc.numPages));
 
-    for (const pageNum of run) {
-      const page = await doc.getPage(pageNum);
-      const blob = await renderPageToJpegBlob(page);
-      formData.append(
-        "images",
-        new File([blob], `page-${pageNum}.jpg`, { type: "image/jpeg" }),
-      );
-    }
+    const page = await doc.getPage(pageNum);
+    const blob = await renderPage(page);
+    formData.append(
+      "images",
+      new File([blob], `page-${pageNum}.jpg`, { type: "image/jpeg" }),
+    );
 
-    const batchText = await callOcrWithFormData(formData);
-    if (batchText) {
-      texts.set(run[0]!, batchText);
-      run.forEach((pageNum) => coveredPages.add(pageNum));
+    const text = await callOcr(formData);
+    if (text) {
+      texts.set(pageNum, text);
+      coveredPages.add(pageNum);
     }
   }
 
@@ -243,7 +237,6 @@ export async function parsePdf(
           if (mergedNormalized.length >= normalized.length) {
             return {
               text: mergedNormalized,
-              html: textToHtml(mergedNormalized),
               fileType: "pdf",
               warning:
                 recoveredChars >= 60
@@ -258,7 +251,6 @@ export async function parsePdf(
 
       return {
         text: normalized,
-        html: textToHtml(normalized),
         fileType: "pdf",
       };
     }
@@ -299,7 +291,6 @@ export async function parsePdf(
 
     return {
       text: normalizedOcr,
-      html: textToHtml(normalizedOcr),
       fileType: "pdf",
       warning: `Scanned PDF pages were recognized automatically via OCR${truncationNote}. Please double-check question numbering and blanks before starting.`,
     };

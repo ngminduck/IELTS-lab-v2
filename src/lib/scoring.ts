@@ -73,10 +73,6 @@ function normalizeValue(value: string, type: Question["type"]) {
   return normalized.replace(/^(?:the|a|an)\s+/, "");
 }
 
-function normalizeUser(value: string, type: Question["type"]) {
-  return normalizeValue(value, type);
-}
-
 function toArray(value: UserAnswer | undefined): string[] {
   if (Array.isArray(value)) return value;
   if (typeof value === "string" && value.trim()) return [value];
@@ -85,7 +81,7 @@ function toArray(value: UserAnswer | undefined): string[] {
 
 export function isQuestionCorrect(question: Question, answer: UserAnswer | undefined) {
   if (!question.answer?.length) return false;
-  const values = toArray(answer).map((value) => normalizeUser(value, question.type)).filter(Boolean);
+  const values = toArray(answer).map((value) => normalizeValue(value, question.type)).filter(Boolean);
   if (!values.length) return false;
 
   const expected = question.answer.map((value) => normalizeValue(value, question.type)).filter(Boolean);
@@ -164,11 +160,6 @@ export function getQuestionStatus(
   const grade = review.grades[question.number];
   if (grade) return grade;
   return isAnswered(answer) ? ("ungraded" as const) : ("unanswered" as const);
-}
-
-export function formatAnswer(answer: UserAnswer | undefined) {
-  if (Array.isArray(answer)) return answer.filter(Boolean).join(", ");
-  return answer?.trim() ?? "";
 }
 
 export function formatCorrectAnswer(question: Question) {

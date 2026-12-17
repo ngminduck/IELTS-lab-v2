@@ -15,7 +15,7 @@ async function parseFixture(name: string): Promise<ParsedTest> {
   const buffer = await readFile(`tests/fixtures/${name}`);
   const arrayBuffer = buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
   const text = normalizeDocumentText(await extractDocxNumberedText(arrayBuffer));
-  return parseReadingDocument({ text, html: "", fileType: "docx", fileName: name });
+  return parseReadingDocument({ text, fileType: "docx", fileName: name });
 }
 
 function allQuestions(test: ParsedTest): Question[] {
