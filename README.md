@@ -148,15 +148,6 @@ tests/                    # Unit test cho parser, pdf-layout và scoring
 
 ---
 
-## Triển khai lên Vercel
-
-1. Đẩy mã nguồn lên GitHub/GitLab/Bitbucket.
-2. Truy cập Vercel → **Add New Project** → import repository.
-3. Giữ nguyên Framework Preset mặc định là **Next.js**.
-4. Nếu sử dụng tính năng OCR cho PDF scan, thêm biến môi trường `GEMINI_API_KEY` trong phần **Environment Variables** của dự án trên Vercel.
-5. Nhấn **Deploy** (hoặc chạy `npx vercel --prod` qua CLI).
-
----
 
 ## Giới hạn hiện tại
 
